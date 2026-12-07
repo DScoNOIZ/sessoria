@@ -1,0 +1,18 @@
+{
+  "name": "sessoria",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "opencode plugin: session search (read-only via Phase-1 core) + curator edit (write only via serve bridge)",
+  "main": "index.ts",
+  "scripts": {
+    "test": "bun test"
+  },
+  "license": "MIT-0",
+  "author": "AliveDedSec",
+  "keywords": [
+    "opencode",
+    "plugin",
+    "session-search",
+    "curator"
+  ]
+}

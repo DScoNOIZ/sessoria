@@ -1,0 +1,7 @@
+{
+  "profile": {
+    "name": "sessions",
+    "servers": ["sessoria"]
+  },
+  "_note": "DRY-RUN ONLY — human appends this profile to the profiles array in <hub-config> (the mcpproxy mcp_config.json; no restart needed for discovery on next session). Keeps session tools out of unrelated profiles (tools_limit 15)."
+}

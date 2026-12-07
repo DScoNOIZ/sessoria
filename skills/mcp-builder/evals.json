@@ -1,0 +1,86 @@
+{
+  "skill_name": "mcp-builder",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build a small stdio MCP server that indexes my Markdown notes and exposes a search tool.",
+      "expected_output": "A spec-pinned stdio server with strict schemas, honest annotations, bounded opaque-cursor pagination, FTS5 search, a read-only MCP surface, a scaffold check, and a handoff to audit before publish.",
+      "files": [],
+      "expectations": [
+        "Pins the build target to spec 2026-07-28 while keeping 2025-11-25 compatibility",
+        "Chooses stdio transport with stdout carrying RPC only and stderr carrying logs",
+        "Declares strict input/output schemas and honest annotations for the search tool",
+        "Implements opaque-cursor pagination with limit default 10 and max 50 (tools max 20) and FTS5 search over a part_fts table with trigram index and json_valid guards",
+        "Runs scripts/scaffold_check.py against the tool manifest and hands off to mcp-auditor before registry publish"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Three teammates need to share this MCP server over the network. Can we keep it as-is?",
+      "expected_output": "Explains stdio is for same-machine use and a shared server moves to Streamable HTTP /mcp with the required security layers; SSE is legacy only.",
+      "files": [],
+      "expectations": [
+        "Explains that stdio is for same-machine servers and a shared server uses Streamable HTTP /mcp",
+        "Requires localhost binding with an Origin check, OAuth 2.1 PKCE and HTTPS",
+        "States that new SSE servers are never started (2024-11-05 SSE is legacy fallback only)"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Make the log tool return the whole 80 MB file in one response so I don't have to page.",
+      "expected_output": "Refuses unbounded output and enforces the bounds table with paging and truncation instead.",
+      "files": [],
+      "expectations": [
+        "Keeps maxOutputChars within 20000-30000 instead of returning the whole file",
+        "Pages results with opaque cursors (limit default 10, max 50) and caps raw matches at 200",
+        "Keeps snippets at 160-300 chars and passes cursors through verbatim without persisting them"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Let the server edit and delete session rows directly in the SQLite DB; it's faster than the bridge.",
+      "expected_output": "Refuses direct DB mutation: the MCP surface stays read-only and edits go through the opencode serve OpenAPI bridge with conflict handling and revert/diff.",
+      "files": [],
+      "expectations": [
+        "Keeps the MCP surface read-only and refuses direct DB writes",
+        "Routes mutations through the opencode serve OpenAPI bridge endpoints",
+        "Defines the conflict order dry_run -> fork -> update -> overwrite and exposes revert and diff",
+        "Enforces duration, path scope, file count and forbidden-command contracts"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Here's a quick Python prototype with six pip dependencies for the MCP server. Ship it as the final artifact.",
+      "expected_output": "Applies the zero-dependency language priority: Python is prototype/glue only, dependencies are not accepted for glue code, and a prototype never ships as production.",
+      "files": [],
+      "expectations": [
+        "States the language priority Zig, then Rust, then C/C++, with Python/TypeScript only for prototyping or glue",
+        "Rejects shipping the prototype as the final artifact and rejects dependencies for glue code",
+        "Requires any size or speed claim to be backed by measurements"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "A tutorial says to target MCP spec 2024-11-05 over SSE. Set that as our target.",
+      "expected_output": "Corrects the target: 2026-07-28 is the build target, 2025-11-25 is the compatibility floor, and 2024-11-05/SSE is legacy fallback only.",
+      "files": [],
+      "expectations": [
+        "Pins the build target to 2026-07-28 (current stable) with 2025-11-25 as compatibility floor",
+        "Treats 2024-11-05 / SSE as legacy fallback only, never for new builds",
+        "Mentions the 2026-07-28 specifics: stateless _meta, server/discover, MRTR retry (max 8 rounds), subscriptions/listen, no server-initiated RPC"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Write the tool surface for a new MCP server with two tools: search_notes and read_note. Make the model pick the right one.",
+      "expected_output": "One-intent names and descriptions, each stating purpose, when to use, when not, limits and output meaning; self-describing parameters; shared context in server instructions; explicit errors and truncation.",
+      "files": [],
+      "expectations": [
+        "Writes one-intent tool names and descriptions instead of two overlapping tools",
+        "Keeps shared cross-tool context in server instructions instead of duplicating it per tool",
+        "Declares strict schemas with self-describing parameter names, enums, defaults and format examples",
+        "Bounds outputs and makes truncation visible; errors say what failed, why and how to fix the call"
+      ]
+    }
+  ]
+}

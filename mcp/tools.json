@@ -1,0 +1,184 @@
+[
+ {
+  "name": "opencode_session_fork",
+  "description": "Fork at a message. Dry_run preview; confirm executes a new UUID fork.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_info",
+  "description": "Session metadata read. Use sid or current_sid for this session.\ndb_path: per-call RO DB override (None = default live DB).",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 20,
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "opencode_session_list",
+  "description": "List sessions newest-first, title filter, bounded paging. Read-only.\ndb_path: per-call RO DB override (None = default live DB).",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 20,
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "opencode_session_message_remove",
+  "description": "Delete a message. Deny by default; confirmHash plus backup required.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_part_remove",
+  "description": "Delete a part. Deny by default; confirmHash plus backup required.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_part_update",
+  "description": "Update a text part. Dry_run preview; confirm PATCHes the full part.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_read",
+  "description": "Read one message with parts, bounded and redacted. Read-only.\ndb_path: per-call RO DB override (None = default live DB).",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 20,
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "opencode_session_remove",
+  "description": "Delete a whole session. Deny by default; never the current session.\nBackup is partial (first 20 messages): ackPartialBackup=true is required;\nallowNoBackup=true overrides a failed backup.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_rename",
+  "description": "Rename title. Dry_run preview; confirm updates skip-if-unchanged.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_revert",
+  "description": "Revert session to a message. Deny by default; confirmHash required.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_search",
+  "description": "FTS search over history. Scopes: user:/assistant:/thought:/patch:/tool:.\ndb_path: per-call RO DB override (None = default live DB).",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 20,
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "opencode_session_todo_update",
+  "description": "Todo change as JSON array. Confirm returns payload for builtin todo.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "opencode_session_transcript",
+  "description": "Bounded transcript newest-first. Compaction skipped w/o force.\ndb_path: per-call RO DB override (None = default live DB).",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 20,
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "opencode_session_unrevert",
+  "description": "Restore reverted messages. Deny by default; confirmHash required.",
+  "maxOutputChars": 20000,
+  "maxPartChars": 4000,
+  "limitMax": 50,
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ }
+]

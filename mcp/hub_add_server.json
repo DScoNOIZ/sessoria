@@ -1,0 +1,11 @@
+{
+  "operation": "add",
+  "name": "sessoria",
+  "protocol": "stdio",
+  "command": "python3",
+  "args_json": "[\"-u\", \"<repo-root>/mcp/__main__.py\"]",
+  "env_json": "{\"SESSORIA_CORE\": \"<repo-root>\", \"OPENCODE_SERVE_URL\": \"http://127.0.0.1:4096\"}",
+  "trust_mode": "manual",
+  "init_timeout": "1m0s",
+  "_note": "DRY-RUN ONLY — do not apply via LLM. Replace <repo-root> with the checkout path (and python3 with the target interpreter if different). Human applies with the proxy management command, then approves tools after quarantine review. No proxy restart. OPENCODE_SERVE_URL default http://127.0.0.1:4096 is a fallback only: bridge.py discovers the live desktop sidecar port at runtime (explicit env → desktop logs/opencode.log/loopback LISTEN → clear error naming how to set env). To pin a port, set OPENCODE_SERVE_URL=http://127.0.0.1:<PORT> (loopback only); desktop serve auth via OPENCODE_SERVER_USERNAME/PASSWORD."
+}

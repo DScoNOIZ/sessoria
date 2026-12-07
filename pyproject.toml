@@ -1,0 +1,68 @@
+[project]
+name = "sessoria"
+version = "1.0.0"
+description = "Read-only OpenCode session search, curation, and a FastMCP server."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT-0"
+license-files = ["LICENSE"]
+authors = [{ name = "AliveDedSec" }]
+keywords = [
+    "opencode",
+    "session-search",
+    "mcp",
+    "fastmcp",
+    "sqlite",
+    "fts5",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.optional-dependencies]
+mcp = ["fastmcp>=3"]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["src", "sessoria"]
+
+[tool.setuptools.package-dir]
+sessoria = "mcp/sessoria"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    'ignore:The configuration option "asyncio_default_fixture_loop_scope" is unset:pytest.PytestDeprecationWarning',
+]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "mcp"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# Explicit rule selection: local and CI runs must agree regardless of any
+# global ruff config on the host. Conservative set: pycodestyle errors,
+# pyflakes, import sorting, flake8-simplify.
+select = ["E4", "E7", "E9", "F", "I", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# E402: sys.path setup precedes project imports in these entry points.
+"mcp/sessoria/server.py" = ["E402"]
+"mcp/__main__.py" = ["E402"]
+"src/cli_search.py" = ["E402"]
