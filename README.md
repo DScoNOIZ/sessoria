@@ -142,4 +142,4 @@ Copyright 2026 AliveDedSec in collaboration with AGI
 
 Attribution is appreciated but not required; see [NOTICE](NOTICE).
 
-Repository URL: to be filled by maintainer.
+Repository: https://github.com/DScoNOIZ/sessoria

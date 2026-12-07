@@ -142,4 +142,4 @@ Copyright 2026 AliveDedSec in collaboration with AGI
 
 Указание авторства приветствуется, но не требуется; см. [NOTICE](NOTICE).
 
-URL репозитория: заполнит мейнтейнер.
+Репозиторий: https://github.com/DScoNOIZ/sessoria

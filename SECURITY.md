@@ -8,7 +8,11 @@ Only the latest state of the default branch is supported. This project does not 
 
 Please do not open a public issue for a security problem.
 
-Security contact: **to be filled by maintainer** (the maintainer must publish a private contact; no email address is invented here). Once the repository is public, GitHub private vulnerability reporting (Security -> Report a vulnerability) is the preferred channel if enabled.
+Security contact: use GitHub private vulnerability reporting at
+https://github.com/DScoNOIZ/sessoria/security/advisories/new
+(Security -> Report a vulnerability). If it is unavailable, open a minimal
+issue at https://github.com/DScoNOIZ/sessoria/issues without exploit details
+and ask for a private channel.
 
 Include: affected component (`src/`, `mcp/` or `plugin/`), version or commit, reproduction steps, impact, and any suggested fix. Reports are acknowledged as soon as the maintainer has a working channel.
 
