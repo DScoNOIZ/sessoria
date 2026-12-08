@@ -42,6 +42,7 @@ from src import ro as _ro
 from src.bounds import (
     LIMIT_MAX,
     MAX_OUTPUT_CHARS,
+    SIDECAR_TTL_SEC,
     cap_json_output,
     cap_output,
     clamp_limit,
@@ -253,7 +254,7 @@ def logic_search(query, mode="auto", limit=10, per_session=3, cursor=None,
     end = offset + len(page)
     nxt = _cursors.encode_cursor(end) if end < len(rows) else None
     payload = {"hits": page, "mode": res["mode"], "ms": res["ms"],
-               "fresh": _fts.is_fresh(sidecar=sc), "ttl": 300,
+               "fresh": _fts.is_fresh(sidecar=sc), "ttl": SIDECAR_TTL_SEC,
                "db_path": db_path or _ro.default_db_path()}
     if nxt:
         payload["nextCursor"] = nxt

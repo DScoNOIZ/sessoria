@@ -1,13 +1,25 @@
 """Bounded outputs — every knob has a cap (TOON-friendly, short keys)."""
 
 import json
+import os
+
+
+def _env_int(name, default):
+    """Non-negative int from env, else default (missing/invalid/negative)."""
+    try:
+        v = int(os.environ.get(name, ""))
+    except (TypeError, ValueError):
+        return default
+    return v if v >= 0 else default
+
 
 LIMIT_MIN, LIMIT_DEF, LIMIT_MAX = 1, 10, 50
 SNIPPET_LEN = 160
 PER_SESSION_MIN, PER_SESSION_DEF, PER_SESSION_MAX = 1, 3, 5
 MAX_OUTPUT_CHARS = 20000  # maxOutput cap for a whole result payload
 MAX_QUERY_CHARS = 200
-SIDECAR_TTL_SEC = 300  # 5 min, crottolo pattern
+SIDECAR_TTL_SEC = _env_int("SESSORIA_SIDECAR_TTL", 300)  # 5 min, crottolo pattern
+SIDECAR_MAX_AGE_SEC = _env_int("SESSORIA_SIDECAR_MAX_AGE", 86400)  # prune age
 
 # telescope-style scopes: prefix -> (part.type set, message.role filter)
 # role None = any role

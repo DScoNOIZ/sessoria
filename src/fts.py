@@ -18,11 +18,15 @@ import sqlite3
 import time
 from contextlib import closing, suppress
 
-from .bounds import SIDECAR_TTL_SEC
+from .bounds import SIDECAR_MAX_AGE_SEC, SIDECAR_TTL_SEC
 from .ro import T_MESSAGE, T_PART, T_SESSION, message_parts, open_ro
 
-SIDECAR_PATH = os.path.expanduser("~/.cache/sessoria/search_sidecar.db")
+SIDECAR_DIR = os.environ.get("SESSORIA_SIDECAR_DIR") or os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"),
+    "sessoria")
+SIDECAR_PATH = os.path.join(SIDECAR_DIR, "search_sidecar.db")
 TOOL_OUTPUT_KEEP = 500
+TMP_MAX_AGE_SEC = 3600  # leftover half-builds older than this are pruned
 
 
 def sidecar_for(db_path=None):
@@ -33,6 +37,57 @@ def sidecar_for(db_path=None):
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]
     return os.path.join(os.path.dirname(SIDECAR_PATH),
                         "search_sidecar_%s.db" % digest)
+
+
+def _prune_locked(db_path):
+    """Unlink db_path + its lock only when no live process holds the lock."""
+    lock_path = db_path + ".lock"
+    try:
+        lock_fh = open(lock_path, "a+")
+    except OSError:
+        return
+    try:
+        try:
+            fcntl.flock(lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return  # lock held by a live build/query -> skip
+        with suppress(OSError):
+            os.remove(db_path)
+        with suppress(OSError):
+            os.remove(lock_path)
+    finally:
+        with suppress(OSError):
+            fcntl.flock(lock_fh, fcntl.LOCK_UN)
+        lock_fh.close()
+
+
+def prune_sidecars(directory=None):
+    """Best-effort prune of stale per-DB sidecars and leftover temp builds.
+
+    Never raises: cleanup must not break searches or builds. The shared
+    default index (search_sidecar.db) is never pruned.
+    """
+    try:
+        directory = os.path.abspath(os.path.expanduser(
+            str(directory or os.path.dirname(SIDECAR_PATH))))
+        names = os.listdir(directory)
+    except OSError:
+        return
+    now = time.time()
+    for name in names:
+        path = os.path.join(directory, name)
+        try:
+            if name == "search_sidecar.db":
+                continue  # shared default index is never pruned
+            if name.startswith("search_sidecar_") and name.endswith(".db"):
+                if now - os.path.getmtime(path) > SIDECAR_MAX_AGE_SEC:
+                    _prune_locked(path)
+            elif name.startswith("search_sidecar") and ".tmp." in name:
+                if now - os.path.getmtime(path) > TMP_MAX_AGE_SEC:
+                    with suppress(OSError):
+                        os.remove(path)
+        except OSError:
+            continue
 
 
 def extract_part(ptype, data, role):
@@ -127,6 +182,10 @@ def build(db_path=None, sidecar=SIDECAR_PATH, force=True):
                 os.remove(tmp)
             n = _build_into(db_path, tmp)
             os.replace(tmp, sidecar)  # atomic swap for concurrent readers
+            try:
+                prune_sidecars(parent or ".")
+            except Exception:  # pruning must never fail a build
+                pass
             return n
         finally:
             if os.path.exists(tmp):
