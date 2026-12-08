@@ -26,6 +26,8 @@ exposed as both an MCP server and an OpenCode plugin.
 - Deployment payloads: hub add-server JSON, dedicated `sessions` profile
   patch, and quarantine note (stage8).
 - FTS5 sidecar index outside the session database (never writes to it).
+- Sidecar cache location, TTL and stale-file pruning are configurable via
+  `SESSORIA_SIDECAR_DIR`, `SESSORIA_SIDECAR_TTL` and `SESSORIA_SIDECAR_MAX_AGE`.
 
 ### Changed
 

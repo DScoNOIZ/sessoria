@@ -111,6 +111,9 @@ python3 -m src.cli_search "assistant:flaky test" --mode auto --limit 5
 | `OPENCODE_SERVE_URL` | MCP bridge | Loopback base URL of `opencode serve`, e.g. `http://127.0.0.1:4096`. When unset, the bridge discovers the live desktop sidecar port; pin it to override. Only loopback hosts are accepted. |
 | `OPENCODE_SERVER_USERNAME` | MCP bridge | Basic-auth username for the desktop serve endpoint. |
 | `OPENCODE_SERVER_PASSWORD` | MCP bridge | Basic-auth password; sent only when both username and password are set. |
+| `SESSORIA_SIDECAR_DIR` | MCP | Directory for the FTS5 sidecar cache. Default: `$XDG_CACHE_HOME/sessoria` or `~/.cache/sessoria`. Point it at a tmpfs (e.g. `/dev/shm/sessoria`) to keep the derived index in RAM. |
+| `SESSORIA_SIDECAR_TTL` | MCP | Seconds before the sidecar is considered stale and rebuilt on the next search. Default `300`. |
+| `SESSORIA_SIDECAR_MAX_AGE` | MCP | Seconds after which unused per-database sidecars and leftover temp builds are pruned automatically. Default `86400`. |
 
 ### Serve compatibility
 
