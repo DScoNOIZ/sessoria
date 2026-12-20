@@ -145,29 +145,40 @@ returns it in-band rather than as a JSON-RPC error.
 ## Serve compatibility
 
 Read tools never touch serve: they open the database read-only. The write
-bridge (`mcp/sessoria/bridge.py`) speaks the legacy v1-style serve API rooted
-at `/session...`. Discovery only accepts a probe that answers HTTP 200 with
-a serve JSON marker (`GET /session?limit=1`); a bare HTTP answer or an HTML
-page is rejected.
+bridge (`mcp/sessoria/bridge.py`) speaks the desktop v2 serve API rooted at
+`/api/session...` (migrated 2026-12-16 from the legacy v1 `/session...`
+paths: those now only answer the SPA with 200 `text/html`, which the probe
+rejects). Discovery probes `GET /api/session?limit=1` and accepts only HTTP
+200 with a serve JSON marker (a list of objects or an envelope carrying
+`data`/`sessions`/`items`); an HTML page or an unauthenticated 401 is
+rejected. Route names below were mirrored from the shipped desktop 2.5.1
+cli strings.
 
-| Tool group | Legacy serve (`/session...`) | OpenCode v2 desktop serve (`/api`) |
+| Tool group | v2 route (post-migration) | Status |
 | --- | --- | --- |
-| list, search, read, info, transcript (read) | Not used | Not used - reads work on the read-only database |
-| fork, rename, remove | `POST /session/{sid}/fork`, `PATCH /session/{sid}`, `DELETE /session/{sid}` | No direct match: needs Basic auth, the `/api` prefix and envelope-aware parsing |
-| part_update, part_remove | `PATCH`/`DELETE /session/{sid}/message/{messageID}/part/{partID}` | No corresponding endpoints (no per-part PATCH/DELETE) |
-| revert, unrevert | `POST /session/{sid}/revert`, `POST /session/{sid}/unrevert` | No corresponding endpoints; v2 exposes revert/stage, revert/commit and DELETE revert instead |
-| todo_update | `GET /session/{sid}/todo` only; confirm returns an approved payload | Requires the legacy GET; no mutation through serve |
+| list, search, read, info, transcript (read) | not used - reads work on the read-only database | n/a |
+| fork | `POST /api/session/{sid}/fork` | present in v2 |
+| rename | `GET` / `PATCH /api/session/{sid}` | present in v2 |
+| remove | `DELETE /api/session/{sid}`; backup `GET /api/session/{sid}/message?limit=20` | present in v2 |
+| message_remove | `GET` / `DELETE /api/session/{sid}/message/{messageID}` | present in v2 |
+| revert | `POST /api/session/{sid}/revert` | present in v2 (v2 also exposes revert/stage and revert/commit) |
+| unrevert | no v2 route | fails closed (4xx) |
+| part_update, part_remove | no per-part PATCH/DELETE route in v2 | fail closed (4xx) |
+| todo_update | no `GET /api/session/{sid}/todo` in v2 | preview shows the fetch error; confirm still returns the approved payload (no serve write) |
+| busy status | no `/api/session/status` route in v2 | degrades to `{}` - the guard never blocks on unknown status |
 
-The v2 serve is rooted at `/api` and requires HTTP Basic auth: without
-credentials `GET /api/session` answers 401 JSON, while `GET /session?limit=1`
-answers 200 `text/html` - not the serve API. Discovery therefore rejects v2,
-and write tools fail closed with `opencode serve unreachable`.
+The v2 serve requires HTTP Basic auth: without credentials `GET /api/session`
+answers 401 JSON, and discovery plus every write tool fail closed with
+`opencode serve unreachable`. Credentials must be present in the MCP process
+environment as `OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` (the hub
+per-server env dict for `chat-operation-sessions` is the delivery channel).
 
 Compatibility is endpoint-level, not just auth-level: a v1-to-v2 shim
 against a read-only snapshot proved fork, rename, todo_update, remove (with
 `allowNoBackup` after the 404 backup) and the current-session refusal, while
-part_update failed (no text part endpoint). The bridge does not implement
-the v2 shape.
+part_update failed (no text part endpoint). The message-list backup is
+attempted first; if it 404s on a given snapshot, re-run with
+`allowNoBackup=true` (flagged deviation: destructive op without a backup).
 
 Configuration: point `OPENCODE_SERVE_URL` at the live serve (loopback only)
 and set `OPENCODE_SERVER_USERNAME`/`OPENCODE_SERVER_PASSWORD` when it requires

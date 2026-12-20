@@ -7,6 +7,7 @@ fallback (legacy CHATOP_CORE still honored) and portable deployment examples.
 """
 
 import http.client
+import io
 import json
 import os
 import sqlite3
@@ -426,6 +427,78 @@ class TestPortableExamples(unittest.TestCase):
             note = fh.read()
         self.assertNotIn("/home/", note)
         self.assertNotRegex(note, "[А-Яа-яЁё]")
+
+
+class TestBridgePortStreaming(unittest.TestCase):
+    """Bounded reads preserve discovery output and streaming order."""
+
+    def test_tail_ports_preserves_newest_first_unique_order(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "opencode.log")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("127.0.0.1:1234\n"
+                         "127.0.0.1:2345\n"
+                         "127.0.0.1:1234\n"
+                         "localhost:3456\n")
+            self.assertEqual(bridge._tail_ports(path), [3456, 2345, 1234])
+
+    def test_tail_ports_reads_only_capped_tail(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "opencode.log")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("127.0.0.1:1234\n" + "x" * 128 + "\n"
+                         "127.0.0.1:2345\n")
+            self.assertEqual(bridge._tail_ports(path, cap=32), [2345])
+
+    def test_proc_listener_ports_streams_lines_without_whole_read(self):
+        class NoWholeRead(io.StringIO):
+            def read(self, *args, **kwargs):
+                raise AssertionError("read() called")
+
+        tcp = (
+            "  sl  local_address rem_address   st\n"
+            "   0: 0100007F:1F90 00000000:0000 0A\n"
+            "   1: 0100007F:1F91 00000000:0000 0A\n"
+            "   2: 0100007F:1F90 00000000:0000 0A\n"
+            "   3: 0100007F:1F92 00000000:0000 01\n"
+            "   4: 0200007F:1F93 00000000:0000 0A\n"
+            "malformed\n"
+        )
+        tcp6 = (
+            "  sl  local_address rem_address   st\n"
+            "   0: 00000000000000000000000001000000:1F92 "
+            "00000000000000000000000000000000:0000 0A\n"
+        )
+
+        def fake_open(path, *args, **kwargs):
+            if path == "/proc/net/tcp":
+                return NoWholeRead(tcp)
+            if path == "/proc/net/tcp6":
+                return NoWholeRead(tcp6)
+            raise OSError(path)
+
+        with mock.patch("builtins.open", fake_open):
+            self.assertEqual(bridge._proc_listener_ports(),
+                             [8080, 8081, 8082])
+
+    def test_proc_listener_ports_skips_failed_file_and_continues(self):
+        class NoWholeRead(io.StringIO):
+            def read(self, *args, **kwargs):
+                raise AssertionError("read() called")
+
+        tcp6 = (
+            "header\n"
+            "   0: 00000000000000000000000001000000:1F90 "
+            "00000000000000000000000000000000:0000 0A\n"
+        )
+
+        def fake_open(path, *args, **kwargs):
+            if path == "/proc/net/tcp":
+                raise OSError("unavailable")
+            return NoWholeRead(tcp6)
+
+        with mock.patch("builtins.open", fake_open):
+            self.assertEqual(bridge._proc_listener_ports(), [8080])
 
 
 class TestManifestParity(unittest.TestCase):
