@@ -392,7 +392,7 @@ def logic_fork(sid=None, messageID=None, confirm=False, current_sid=None,
             return _preview("opencode_session_fork", target, rsid)
         return _err(exc)
     body = _curate.fork_payload(messageID)
-    created = _bridge.bridge_call("POST", "/session/%s/fork" % rsid, body)
+    created = _bridge.bridge_call("POST", "/api/session/%s/fork" % rsid, body)
     inner = created.get("text", created)
     if isinstance(inner, dict):
         return _out({"forked": {"sid": inner.get("id", inner),
@@ -414,11 +414,11 @@ def logic_rename(sid=None, title=None, confirm=False, current_sid=None,
         return _err(exc)
     if not target["title"].strip():
         return _err(ValueError("title must be non-empty"))
-    current = _bridge.bridge_call("GET", "/session/%s" % rsid)
+    current = _bridge.bridge_call("GET", "/api/session/%s" % rsid)
     inner = current.get("text", current)
     if isinstance(inner, dict) and inner.get("title") == target["title"]:
         return _out({"skipped": "unchanged", "sid": rsid})
-    _bridge.bridge_call("PATCH", "/session/%s" % rsid, {"title": target["title"]})
+    _bridge.bridge_call("PATCH", "/api/session/%s" % rsid, {"title": target["title"]})
     return _out({"renamed": {"sid": rsid, "title": target["title"]}})
 
 
@@ -440,7 +440,7 @@ def logic_part_update(sid=None, messageID=None, partID=None, text=None,
             prev["newTextPreview"] = _snip(str(text or ""), 300)
             return _preview("opencode_session_part_update", prev, rsid)
         return _err(exc)
-    msg = _bridge.bridge_call("GET", "/session/%s/message/%s" % (rsid, mid))
+    msg = _bridge.bridge_call("GET", "/api/session/%s/message/%s" % (rsid, mid))
     inner = msg.get("text", msg)
     parts = inner.get("parts", []) if isinstance(inner, dict) else []
     part = next((p for p in parts if p.get("id") == pid), None)
@@ -452,7 +452,7 @@ def logic_part_update(sid=None, messageID=None, partID=None, text=None,
         return _out({"skipped": "unchanged", "sid": rsid,
                      "mid": mid, "partID": pid})
     updated = _bridge.bridge_call(
-        "PATCH", "/session/%s/message/%s/part/%s" % (rsid, mid, pid),
+        "PATCH", "/api/session/%s/message/%s/part/%s" % (rsid, mid, pid),
         dict(part, text=text))
     inner2 = updated.get("text", updated)
     done_id = inner2.get("id", pid) if isinstance(inner2, dict) else pid
@@ -493,7 +493,7 @@ def logic_todo_update(sid=None, todos=None, confirm=False, current_sid=None,
     except _curate.NeedsConfirm as exc:
         if not confirm:
             try:
-                current = _bridge.bridge_call("GET", "/session/%s/todo" % rsid)
+                current = _bridge.bridge_call("GET", "/api/session/%s/todo" % rsid)
             except Exception as exc2:
                 current = {"error": str(exc2)[:200]}
             bounded, cut = _bounded_items(parsed)
@@ -571,9 +571,9 @@ def logic_message_remove(sid=None, messageID=None, confirmHash=None,
     return _deny("opencode_session_message_remove", target, rsid, confirmHash,
                  intent_reason, intent_data_sensitivity,
                  lambda: _bridge.bridge_call("GET",
-                                            "/session/%s/message/%s" % (rsid, mid)),
+                                            "/api/session/%s/message/%s" % (rsid, mid)),
                  lambda: _bridge.bridge_call("DELETE",
-                                            "/session/%s/message/%s" % (rsid, mid)),
+                                            "/api/session/%s/message/%s" % (rsid, mid)),
                  allow_no_backup=allowNoBackup)
 
 
@@ -589,10 +589,10 @@ def logic_part_remove(sid=None, messageID=None, partID=None, confirmHash=None,
     return _deny("opencode_session_part_remove", target, rsid, confirmHash,
                  intent_reason, intent_data_sensitivity,
                  lambda: _bridge.bridge_call("GET",
-                                            "/session/%s/message/%s" % (rsid, mid)),
+                                            "/api/session/%s/message/%s" % (rsid, mid)),
                  lambda: _bridge.bridge_call(
                      "DELETE",
-                     "/session/%s/message/%s/part/%s" % (rsid, mid, pid)),
+                     "/api/session/%s/message/%s/part/%s" % (rsid, mid, pid)),
                  allow_no_backup=allowNoBackup)
 
 
@@ -608,8 +608,8 @@ def logic_revert(sid=None, messageID=None, partID=None, confirmHash=None,
     return _deny("opencode_session_revert", target, rsid, confirmHash,
                  intent_reason, intent_data_sensitivity,
                  lambda: _bridge.bridge_call("GET",
-                                            "/session/%s/message/%s" % (rsid, mid)),
-                 lambda: _bridge.bridge_call("POST", "/session/%s/revert" % rsid,
+                                            "/api/session/%s/message/%s" % (rsid, mid)),
+                 lambda: _bridge.bridge_call("POST", "/api/session/%s/revert" % rsid,
                                             target),
                  allow_no_backup=allowNoBackup)
 
@@ -622,9 +622,9 @@ def logic_unrevert(sid=None, confirmHash=None, current_sid=None,
     target = {"sessionID": rsid}
     return _deny("opencode_session_unrevert", target, rsid, confirmHash,
                  intent_reason, intent_data_sensitivity,
-                 lambda: _bridge.bridge_call("GET", "/session/%s" % rsid),
+                 lambda: _bridge.bridge_call("GET", "/api/session/%s" % rsid),
                  lambda: _bridge.bridge_call("POST",
-                                            "/session/%s/unrevert" % rsid, {}),
+                                            "/api/session/%s/unrevert" % rsid, {}),
                  allow_no_backup=allowNoBackup)
 
 
@@ -642,8 +642,8 @@ def logic_remove(sid=None, confirmHash=None, current_sid=None,
     return _deny("opencode_session_remove", target, rsid, confirmHash,
                  intent_reason, intent_data_sensitivity,
                  lambda: _bridge.bridge_call(
-                     "GET", "/session/%s/messages?limit=20" % rsid),
-                 lambda: _bridge.bridge_call("DELETE", "/session/%s" % rsid),
+                     "GET", "/api/session/%s/message?limit=20" % rsid),
+                 lambda: _bridge.bridge_call("DELETE", "/api/session/%s" % rsid),
                  current_sid=current_sid,
                  allow_no_backup=allowNoBackup,
                  backup_scope="partial: first 20 messages",

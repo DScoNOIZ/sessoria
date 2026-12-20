@@ -46,7 +46,7 @@ DEFAULT_SERVE_URL = "http://127.0.0.1:4096"
 # candidates. Loopback-only: candidates are 127.0.0.1/::1 by construction,
 # and every candidate passes check_origin BEFORE any roundtrip (SSRF guard).
 PROBE_TIMEOUT = 2
-_PROBE_PATH = "/session?limit=1"
+_PROBE_PATH = "/api/session?limit=1"
 _OPCODE_LOG = os.path.expanduser("~/.local/share/opencode/log/opencode.log")
 _DESKTOP_LOGS = os.path.expanduser("~/.config/ai.opencode.desktop/logs")
 _PORT_RX = re.compile(r"(?:127\.0\.0\.1|localhost):(\d{2,5})")
@@ -83,7 +83,7 @@ def _tail_ports(path, cap=65536):
                     fh.readline()
             except Exception:
                 fh.seek(0)
-            text = fh.read()
+            text = fh.read(cap)
     except Exception:
         return found
     for match in _PORT_RX.finditer(text):
@@ -122,25 +122,25 @@ def _proc_listener_ports():
                        ("/proc/net/tcp6", ("00000000000000000000000001000000",))):
         try:
             with open(path, "r", encoding="utf-8", errors="replace") as fh:
-                lines = fh.read().splitlines()[1:]
+                fh.readline()
+                for line in fh:
+                    parts = line.split()
+                    if len(parts) < 4 or parts[3] != "0A":
+                        continue
+                    addr = parts[1]
+                    if ":" not in addr:
+                        continue
+                    ip, hexport = addr.rsplit(":", 1)
+                    if ip not in loop:
+                        continue
+                    try:
+                        port = int(hexport, 16)
+                    except ValueError:
+                        continue
+                    if 1024 < port < 65536 and port not in ports:
+                        ports.append(port)
         except Exception:
             continue
-        for line in lines:
-            parts = line.split()
-            if len(parts) < 4 or parts[3] != "0A":
-                continue
-            addr = parts[1]
-            if ":" not in addr:
-                continue
-            ip, hexport = addr.rsplit(":", 1)
-            if ip not in loop:
-                continue
-            try:
-                port = int(hexport, 16)
-            except ValueError:
-                continue
-            if 1024 < port < 65536 and port not in ports:
-                ports.append(port)
     return ports
 
 
@@ -180,7 +180,7 @@ def _candidate_ports():
 
 
 def _serve_marker(status, content_type, raw):
-    """Serve-specific answer shape: 200 + JSON from the session endpoint."""
+    """Serve-specific answer shape: 200 + JSON from the v2 /api probe."""
     if status != 200 or "json" not in (content_type or "").lower():
         return False
     try:
@@ -374,9 +374,14 @@ def bridge_call(method, path, body=None, base_url=None):
 
 
 def status_map(base_url=None):
-    """Best-effort busy map from the serve surface; {} when unreachable."""
+    """Best-effort busy map from the serve surface; {} when unreachable.
+
+    Desktop 2.5.1 exposes no /api/session/status route (shipped cli
+    strings): the call fails 4xx and degrades to {}, so the busy guard
+    never blocks on an unknown status.
+    """
     try:
-        data = bridge_call("GET", "/session/status", base_url=base_url)
+        data = bridge_call("GET", "/api/session/status", base_url=base_url)
     except Exception:
         return {}
     inner = data.get("text", data) if isinstance(data, dict) else {}
